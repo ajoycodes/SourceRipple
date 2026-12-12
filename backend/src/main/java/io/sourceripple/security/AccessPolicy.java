@@ -12,6 +12,7 @@ import io.sourceripple.repository.WatchRepository;
 import io.sourceripple.repository.WebhookEndpointRepository;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.function.BiPredicate;
 import org.springframework.security.authentication.InsufficientAuthenticationException;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
@@ -20,6 +21,7 @@ import org.springframework.stereotype.Component;
 /**
  * Checks that the signed in user belongs to the organization that owns a resource.
  * A user outside the organization gets 404 instead of 403, so ids from other workspaces stay hidden.
+ * A project API key reaches only the resources of its own project, and never organizations or members.
  */
 @Component("access")
 public class AccessPolicy {
@@ -50,11 +52,11 @@ public class AccessPolicy {
     }
 
     public void requireMember(UUID organizationId) {
-        requireMembership(organizationId, currentUser());
+        requireMembership(organizationId, peopleOnly(currentUser()));
     }
 
     public void requireOwner(UUID organizationId) {
-        AuthenticatedUser user = currentUser();
+        AuthenticatedUser user = peopleOnly(currentUser());
         requireMembership(organizationId, user);
         requireRole(user, RoleName.MAINTAINER);
 
@@ -64,26 +66,50 @@ public class AccessPolicy {
     }
 
     public void requireProjectMember(UUID projectId) {
+        if (checkedAsKey(projectId, UUID::equals)) {
+            return;
+        }
+
         requireMemberOf(projectId == null ? Optional.empty() : projects.findOrganizationIdById(projectId));
     }
 
     public void requireWatchMember(UUID watchId) {
+        if (checkedAsKey(watchId, watches::existsByIdAndProjectId)) {
+            return;
+        }
+
         requireMemberOf(watchId == null ? Optional.empty() : watches.findOrganizationIdById(watchId));
     }
 
     public void requireDependencyMember(UUID dependencyId) {
+        if (checkedAsKey(dependencyId, dependencies::existsByIdAndWatchProjectId)) {
+            return;
+        }
+
         requireMemberOf(dependencyId == null ? Optional.empty() : dependencies.findOrganizationIdById(dependencyId));
     }
 
     public void requireChangeMember(UUID changeId) {
+        if (checkedAsKey(changeId, changes::isWatchedByProject)) {
+            return;
+        }
+
         requireMemberOf(changeId == null ? Optional.empty() : changes.findOrganizationIdById(changeId));
     }
 
     public void requireImpactMember(UUID impactId) {
+        if (checkedAsKey(impactId, impacts::existsByIdAndProjectId)) {
+            return;
+        }
+
         requireMemberOf(impactId == null ? Optional.empty() : impacts.findOrganizationIdById(impactId));
     }
 
     public void requireWebhookMember(UUID webhookId) {
+        if (checkedAsKey(webhookId, (id, project) -> false)) {
+            return;
+        }
+
         requireMemberOf(webhookId == null ? Optional.empty() : webhooks.findOrganizationIdById(webhookId));
     }
 
@@ -96,6 +122,35 @@ public class AccessPolicy {
     public boolean canWriteProject(UUID projectId) {
         requireProjectWriter(projectId);
         return true;
+    }
+
+    // The project an API key is limited to. Empty for people signed in with a session.
+    public Optional<UUID> keyProject() {
+        Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
+        return authentication != null && authentication.getPrincipal() instanceof ApiKeyPrincipal key
+                ? Optional.of(key.projectId())
+                : Optional.empty();
+    }
+
+    // Returns false for people. For an API key it checks the resource is in the key's project.
+    private boolean checkedAsKey(UUID resourceId, BiPredicate<UUID, UUID> inProject) {
+        Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
+        if (authentication == null || !(authentication.getPrincipal() instanceof ApiKeyPrincipal key)) {
+            return false;
+        }
+
+        if (resourceId == null || !inProject.test(resourceId, key.projectId())) {
+            throw notFound();
+        }
+        return true;
+    }
+
+    // Organizations and members are never reachable with a project key.
+    private static AuthenticatedUser peopleOnly(AuthenticatedUser user) {
+        if (user instanceof ApiKeyPrincipal) {
+            throw notFound();
+        }
+        return user;
     }
 
     private void requireMemberOf(Optional<UUID> organizationId) {

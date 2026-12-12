@@ -33,6 +33,7 @@ import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.UUID;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Sort;
@@ -142,7 +143,11 @@ public class ImpactService {
     public List<ImpactResponse> forChange(UUID changeId) {
         access.requireChangeMember(changeId);
 
-        List<Impact> result = impacts.findByChangeEventIdOrderById(changeId);
+        // An API key sees only the impacts on its own project.
+        Optional<UUID> keyProject = access.keyProject();
+        List<Impact> result = impacts.findByChangeEventIdOrderById(changeId).stream()
+                .filter(impact -> keyProject.map(project -> project.equals(impact.getProject().getId())).orElse(true))
+                .toList();
         Map<UUID, List<ExcerptResponse>> excerpts = excerptsFor(result);
         return result.stream().map(impact -> toResponse(impact, excerpts)).toList();
     }

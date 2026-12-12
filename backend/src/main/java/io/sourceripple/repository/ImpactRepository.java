@@ -24,6 +24,8 @@ public interface ImpactRepository extends JpaRepository<Impact, UUID>, JpaSpecif
     @Query("select i.project.organization.id from Impact i where i.id = :impactId")
     Optional<UUID> findOrganizationIdById(UUID impactId);
 
+    boolean existsByIdAndProjectId(UUID id, UUID projectId);
+
     List<Impact> findByChangeEventIdOrderById(UUID changeId);
 
     @Override

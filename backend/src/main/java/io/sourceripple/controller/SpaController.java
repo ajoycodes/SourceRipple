@@ -12,10 +12,10 @@ import org.springframework.web.server.ResponseStatusException;
 public class SpaController {
 
     private static final Set<String> RESERVED_FIRST_SEGMENTS = Set.of(
-            "api", "actuator", "v3", "swagger-ui", "internal", "demo", "assets", "error");
+            "api", "actuator", "v3", "swagger-ui", "internal", "mcp", "demo", "assets", "error");
 
     private static final String FIRST_SEGMENT =
-            "{segment:^(?!api$|actuator$|v3$|swagger-ui$|internal$|demo$|assets$|error$)[^.]*$}";
+            "{segment:^(?!api$|actuator$|v3$|swagger-ui$|internal$|mcp$|demo$|assets$|error$)[^.]*$}";
 
     @GetMapping({"/" + FIRST_SEGMENT, "/" + FIRST_SEGMENT + "/**"})
     public String forwardToIndex(HttpServletRequest request) {
