@@ -20,6 +20,7 @@ export default defineConfig({
       '/actuator': backend,
       '/v3': backend,
       '/swagger-ui': backend,
+      '/mcp': backend,
     },
   },
   build: {

@@ -20,6 +20,8 @@ public interface DependencyRepository extends JpaRepository<Dependency, UUID> {
     @Query("select d.watch.project.organization.id from Dependency d where d.id = :dependencyId")
     Optional<UUID> findOrganizationIdById(UUID dependencyId);
 
+    boolean existsByIdAndWatchProjectId(UUID id, UUID projectId);
+
     Page<Dependency> findByWatchProjectId(UUID projectId, Pageable pageable);
 
     @Query("""

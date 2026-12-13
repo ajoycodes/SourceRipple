@@ -33,7 +33,7 @@ const FAQ_ITEMS: FaqItem[] = [
     question: 'Do you use AI to find changes?',
     answer:
       'No paid AI required. Changes are detected with structural HTML extraction, section hashing and standard text diffing.' +
-      (features.apiKeysAndMcp ? ' AI comes in only if you connect your own agents over MCP.' : ''),
+      (features.mcpOnLandingPage ? ' AI comes in only if you connect your own agents over MCP.' : ''),
   },
   {
     id: 'data',

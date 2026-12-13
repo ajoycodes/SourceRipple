@@ -61,7 +61,7 @@ const STEPS: Step[] = [
   },
   {
     title: 'Tell the right team',
-    text: features.apiKeysAndMcp
+    text: features.mcpOnLandingPage
       ? 'Impacts reach your inbox, your webhooks and your agents.'
       : features.inAppNotifications
         ? 'Impacts reach your inbox, your notifications and your webhooks.'
@@ -74,7 +74,7 @@ const STEPS: Step[] = [
         <li>
           Webhook <span>impact.detected · 200</span>
         </li>
-        {features.apiKeysAndMcp ? (
+        {features.mcpOnLandingPage ? (
           <li>
             MCP <span>3 read tools</span>
           </li>

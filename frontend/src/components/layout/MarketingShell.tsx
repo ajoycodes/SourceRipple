@@ -31,7 +31,7 @@ const FOOTER_COLUMNS = [
       { label: 'Docs', href: `${REPO_URL}#readme` },
       { label: 'REST API', to: { pathname: '/', hash: '#developers' } },
       { label: 'Webhooks', to: { pathname: '/', hash: '#developers' } },
-      ...(features.apiKeysAndMcp
+      ...(features.mcpOnLandingPage
         ? [{ label: 'MCP', to: { pathname: '/', hash: '#developers' } }]
         : []),
     ],

@@ -42,6 +42,7 @@ webhook. Recorded on a local instance against the built-in demo vendor.
 - An admin page to manage users and their roles
 - Safe fetching that blocks private addresses, respects robots.txt and limits size and redirects
 - A REST API with Swagger UI
+- A read-only MCP server, so AI agents can ask what changed and which dependencies it affects
 - Light and dark themes
 - Prometheus metrics and a ready-made Grafana dashboard
 - A built-in demo vendor and webhook receiver to try the whole flow locally
@@ -229,6 +230,7 @@ REST under `/api/v1` (JSON, camelCase, UUID IDs, ISO-8601 UTC). Interactive docs
 | `ChangeController` | `/api/v1/projects/{id}/changes`, `/api/v1/changes/{id}` | Change evidence |
 | `DependencyController` | `/api/v1/projects/{id}/dependencies`, `/api/v1/dependencies/{id}` | Dependency CRUD |
 | `ImpactController` | `/api/v1/projects/{id}/impacts`, `/api/v1/impacts/{id}` | List impacts and change their review status |
+| `ApiKeyController` | `/api/v1/projects/{id}/api-keys`, `/api/v1/api-keys/{id}` | Project API keys for scripts and AI agents (maintainers only) |
 | `NotificationController` | `/api/v1/notifications` | In-app notifications (hidden in the web app) |
 | `WebhookController` | `/api/v1/projects/{id}/webhooks`, `/api/v1/webhooks/{id}` | Webhook CRUD and delivery log |
 | `AdminController` | `/api/v1/admin/users`, `/api/v1/admin/users/{userId}/roles` | Users and roles |
@@ -251,6 +253,52 @@ Each delivery is a JSON `POST` with `X-SR-Event-Id`, `X-SR-Event-Type`, `X-SR-Ti
 4. answer 2xx quickly. 408, 429, 5xx and network errors are retried after 1 m, 5 m, 30 m, 2 h and 6 h;
    other 4xx and every 3xx fail at once, and redirects are never followed.
 
+### Connect an AI agent (MCP)
+
+SourceRipple runs a read-only [MCP](https://modelcontextprotocol.io) server at `/mcp` (Streamable HTTP). An agent can list your projects, list impacts and read a change with its old and new text. Page text comes back under `untrusted_web_content` with a notice, so the agent treats it as data and not as instructions.
+
+1. As a maintainer, open **Integrations → API keys** and create a read key for one project. The key is shown once.
+2. Add the server to your client, with the key as a Bearer token.
+
+Claude Code:
+
+```bash
+claude mcp add --transport http sourceripple https://sourceripple.onrender.com/mcp \
+  --header "Authorization: Bearer sr_your_key"
+```
+
+Cursor (`~/.cursor/mcp.json`) and other clients that take `mcpServers`:
+
+```json
+{
+  "mcpServers": {
+    "sourceripple": {
+      "url": "https://sourceripple.onrender.com/mcp",
+      "headers": { "Authorization": "Bearer sr_your_key" }
+    }
+  }
+}
+```
+
+VS Code (`.vscode/mcp.json`) asks for the key once and keeps it out of the file:
+
+```json
+{
+  "inputs": [
+    { "type": "promptString", "id": "sourceripple-key", "description": "SourceRipple API key", "password": true }
+  ],
+  "servers": {
+    "sourceripple": {
+      "type": "http",
+      "url": "https://sourceripple.onrender.com/mcp",
+      "headers": { "Authorization": "Bearer ${input:sourceripple-key}" }
+    }
+  }
+}
+```
+
+A key sees only its own project. Every write and every other project is refused before a controller runs. [docs/mcp.md](docs/mcp.md) has the tools, a demo you can record and the steps to list the server in the MCP Registry.
+
 ### Features hidden in the web app
 
 Some built features are hidden from the interface by the flags in `frontend/src/app/features.ts`. Their code and endpoints stay in place, and setting a flag to `true` shows the feature again:
@@ -260,7 +308,7 @@ Some built features are hidden from the interface by the flags in `frontend/src/
 - the ⌘K command palette and every keyboard shortcut;
 - the Graph view of the dependency map. The table stays.
 
-API keys, the MCP server, the webhook test ping and the admin monitoring endpoints were removed from the backend. Migration `V9` drops the `api_keys` table.
+The webhook test ping and the admin monitoring endpoints were removed from the backend. Project API keys and the MCP server were removed in `V9` and brought back in `V10`.
 
 ## Design patterns
 

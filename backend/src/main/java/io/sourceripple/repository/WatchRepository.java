@@ -38,6 +38,8 @@ public interface WatchRepository extends JpaRepository<Watch, UUID> {
     @Query("select w.project.organization.id from Watch w where w.id = :watchId")
     Optional<UUID> findOrganizationIdById(UUID watchId);
 
+    boolean existsByIdAndProjectId(UUID id, UUID projectId);
+
     @Query("select w.source.id from Watch w where w.id = :watchId")
     Optional<UUID> findSourceIdById(UUID watchId);
 
