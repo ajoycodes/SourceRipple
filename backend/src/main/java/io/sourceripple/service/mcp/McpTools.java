@@ -80,9 +80,18 @@ public class McpTools {
 
         Map<String, Object> result = new LinkedHashMap<>();
         result.put("notice", NOTICE);
-        result.put("change", detail.change());
+        Map<String, Object> change = new LinkedHashMap<>(json.convertValue(detail.change(), MAP));
+        Object assessment = change.remove("assessment");
+        Map<String, Object> untrusted = new LinkedHashMap<>();
+        untrusted.put("sections", detail.sections());
+        if (assessment != null) {
+            // A model wrote this from the page text, so it stays inside the untrusted block too.
+            untrusted.put("assessment", assessment);
+        }
+
+        result.put("change", change);
         result.put("affectedDependencies", detail.affectedDependencies().stream().map(this::labelled).toList());
-        result.put(UNTRUSTED, Map.of("sections", detail.sections()));
+        result.put(UNTRUSTED, untrusted);
         return result;
     }
 

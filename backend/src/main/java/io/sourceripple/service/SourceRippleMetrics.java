@@ -8,6 +8,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicLong;
 import org.springframework.stereotype.Component;
 
@@ -29,6 +30,7 @@ public class SourceRippleMetrics {
     private final Counter changesDetected;
     private final Timer webhookDeliveryDuration;
     private final Timer schedulerTickDuration;
+    private final Map<String, Timer> checkDurations;
 
     private final AtomicLong sourcesDue = new AtomicLong(0);
     private final AtomicLong sourcesFailing = new AtomicLong(0);
@@ -67,6 +69,16 @@ public class SourceRippleMetrics {
                 .publishPercentileHistogram()
                 .register(registry);
 
+        // One check is the fetch, parsing, the diff and saving the result, so this is what a source costs.
+        this.checkDurations = new HashMap<>();
+        for (String purpose : List.of("BASELINE", "SCHEDULED", "MANUAL")) {
+            checkDurations.put(purpose, Timer.builder("sourceripple.check.duration")
+                    .description("Time for one whole check of a source")
+                    .tag("purpose", purpose.toLowerCase(Locale.ROOT))
+                    .publishPercentileHistogram()
+                    .register(registry));
+        }
+
         Gauge.builder("sourceripple.sources.due", sourcesDue, AtomicLong::get)
                 .description("Sources whose next check is now overdue")
                 .register(registry);
@@ -92,6 +104,13 @@ public class SourceRippleMetrics {
 
     public Timer fetchDuration() {
         return fetchDuration;
+    }
+
+    public void recordCheckDuration(String purpose, long nanos) {
+        Timer timer = checkDurations.get(purpose);
+        if (timer != null) {
+            timer.record(nanos, TimeUnit.NANOSECONDS);
+        }
     }
 
     public void recordChangesDetected(int count) {

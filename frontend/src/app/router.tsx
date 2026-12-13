@@ -12,6 +12,7 @@ import { MarketingShell } from '@/components/layout/MarketingShell';
 import { LandingPage } from '@/marketing/pages/LandingPage';
 import { ContactPage } from '@/marketing/pages/ContactPage';
 import { PrivacyPage } from '@/marketing/pages/PrivacyPage';
+import { RadarPage } from '@/marketing/pages/RadarPage';
 import { TermsPage } from '@/marketing/pages/TermsPage';
 
 const crumb = (label: string): CrumbHandle => ({ crumb: label });
@@ -35,6 +36,7 @@ export const router = createBrowserRouter([
               ]
             : []),
           { path: 'contact', Component: ContactPage },
+          { path: 'radar', Component: RadarPage },
         ],
       },
       {

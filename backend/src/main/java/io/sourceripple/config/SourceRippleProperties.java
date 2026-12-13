@@ -18,7 +18,9 @@ public record SourceRippleProperties(
         Fetch fetch,
         Webhooks webhooks,
         RateLimit rateLimit,
-        Demo demo) {
+        Demo demo,
+        Ai ai,
+        Radar radar) {
 
     public record Admin(String email, String password) {}
 
@@ -64,4 +66,17 @@ public record SourceRippleProperties(
     public record Limit(int requests, Duration window) {}
 
     public record Demo(boolean enabled, String webhookSecret, String userPassword) {}
+
+    /** Change labels written by Claude. Off unless enabled, and the key only ever comes from the environment. */
+    public record Ai(
+            boolean enabled,
+            String apiKey,
+            String model,
+            int maxPerRun,
+            Duration runBudget,
+            int lookbackDays,
+            int maxAttempts) {}
+
+    /** The public radar: a read-only workspace that watches well-known vendor pages. */
+    public record Radar(boolean enabled, int intervalHours, String pages) {}
 }

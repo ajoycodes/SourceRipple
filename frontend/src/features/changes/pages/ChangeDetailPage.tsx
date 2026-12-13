@@ -15,6 +15,7 @@ import type { components } from '@/lib/api/schema';
 import { usePreferencesStore } from '@/stores/preferences-store';
 
 import { changeDetail } from '../api';
+import { AssessmentCard } from '../components/ChangeAssessment';
 
 type Evidence = components['schemas']['Evidence'];
 
@@ -132,6 +133,7 @@ export function ChangeDetailPage() {
           ))}
         </aside>
         <div className="min-w-0 space-y-4">
+          <AssessmentCard assessment={summary.assessment} />
           {evidence ? (
             <SectionDiff evidence={evidence} previous={previous} current={current} />
           ) : (

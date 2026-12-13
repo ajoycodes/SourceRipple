@@ -249,6 +249,8 @@ public class SecurityConfig {
                 .permitAll()
                 .requestMatchers(HttpMethod.GET, "/demo/vendor/**")
                 .permitAll()
+                .requestMatchers(HttpMethod.GET, "/api/v1/public/**")
+                .permitAll()
                 .requestMatchers(spaPage)
                 .permitAll()
                 .anyRequest()

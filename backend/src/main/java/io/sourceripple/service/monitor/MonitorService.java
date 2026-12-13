@@ -179,6 +179,14 @@ public class MonitorService {
     }
 
     private CheckResult check(Work work, FetchPurpose purpose, long start, Duration budget) {
+        try {
+            return runCheck(work, purpose, start, budget);
+        } finally {
+            metrics.recordCheckDuration(purpose.name(), System.nanoTime() - start);
+        }
+    }
+
+    private CheckResult runCheck(Work work, FetchPurpose purpose, long start, Duration budget) {
         FetchResult response = null;
 
         try (var ignored = MDC.putCloseable("sourceId", work.sourceId().toString())) {

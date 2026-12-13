@@ -13,6 +13,7 @@ import { useProjectScope } from '@/features/projects/useProjectScope';
 import type { components } from '@/lib/api/schema';
 
 import { changeDetail, projectChanges } from '../api';
+import { AssessmentLine } from '../components/ChangeAssessment';
 
 const pageSize = 20;
 const selectClass = 'rounded-md border border-input bg-card px-2 py-1.5 text-sm';
@@ -275,6 +276,7 @@ function ChangesTable({ projectIds }: { projectIds: string[] }) {
                       )}
                     </div>
                     {section && <ChangeExcerpt section={section} />}
+                    <AssessmentLine assessment={change.assessment} />
                     {detail?.isError && (
                       <button className="text-xs text-rose" onClick={() => void detail.refetch()}>
                         Retry evidence

@@ -23,6 +23,7 @@ const FOOTER_COLUMNS = [
     links: [
       { label: 'Features', to: { pathname: '/', hash: '#product' } },
       { label: 'How it works', to: { pathname: '/', hash: '#how' } },
+      { label: 'Public radar', to: { pathname: '/radar' } },
     ],
   },
   {

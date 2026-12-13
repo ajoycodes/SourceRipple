@@ -1,0 +1,20 @@
+[
+  { "name": "Stripe API upgrades", "url": "https://docs.stripe.com/upgrades" },
+  { "name": "Slack platform changelog", "url": "https://docs.slack.dev/changelog/" },
+  { "name": "Shopify developer changelog", "url": "https://shopify.dev/changelog/feed.xml" },
+  { "name": "GitHub changelog", "url": "https://blog.github.com/changelog/feed/" },
+  { "name": "GitHub REST API breaking changes", "url": "https://docs.github.com/en/rest/about-the-rest-api/breaking-changes" },
+  { "name": "Vercel changelog", "url": "https://vercel.com/atom" },
+  { "name": "Render changelog", "url": "https://render.com/changelog" },
+  { "name": "Cloud Run release notes", "url": "https://docs.cloud.google.com/run/docs/release-notes" },
+  { "name": "AWS Lambda document history", "url": "https://docs.aws.amazon.com/lambda/latest/dg/lambda-releases.html" },
+  { "name": "OpenAI API changelog", "url": "https://developers.openai.com/api/docs/changelog" },
+  { "name": "Claude API release notes", "url": "https://platform.claude.com/docs/en/release-notes/overview" },
+  { "name": "Discord API changelog", "url": "https://docs.discord.com/developers/change-log" },
+  { "name": "Plaid API changelog", "url": "https://plaid.com/docs/changelog/" },
+  { "name": "Kubernetes deprecated API guide", "url": "https://kubernetes.io/docs/reference/using-api/deprecation-guide/" },
+  { "name": "Node.js releases", "url": "https://nodejs.org/en/feed/releases.xml" },
+  { "name": "Docker Engine 29 release notes", "url": "https://docs.docker.com/engine/release-notes/29/" },
+  { "name": "Google Maps JavaScript API releases", "url": "https://developers.google.com/maps/documentation/javascript/releases" },
+  { "name": "Firebase release notes", "url": "https://firebase.google.com/support/releases" }
+]

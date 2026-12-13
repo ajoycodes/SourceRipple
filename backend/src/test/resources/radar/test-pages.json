@@ -1,0 +1,4 @@
+[
+  { "name": "Payments API", "url": "http://127.0.0.1:18089/demo/vendor/payments" },
+  { "name": "Nutrition API", "url": "http://127.0.0.1:18089/demo/vendor/nutrition" }
+]
