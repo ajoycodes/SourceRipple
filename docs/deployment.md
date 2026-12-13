@@ -148,5 +148,7 @@ The full list with comments is in [`.env.example`](../.env.example).
 | `SOURCERIPPLE_MIN_INTERVAL_HOURS` | Shortest allowed watch interval |
 | `SOURCERIPPLE_FETCH_ALLOW_PRIVATE_TARGETS` | Lets local runs fetch private addresses; never set in production |
 | `SOURCERIPPLE_DEMO_ENABLED`, `_DEMO_WEBHOOK_SECRET`, `_DEMO_USER_PASSWORD` | Demo vendor and demo accounts |
+| `SOURCERIPPLE_AI_ENABLED`, `ANTHROPIC_API_KEY`, `SOURCERIPPLE_AI_MODEL` | AI change labels (off by default; the model defaults to `claude-opus-5-5`) |
+| `SOURCERIPPLE_RADAR_ENABLED` | Public radar of real vendor pages (off by default) |
 | `GIT_COMMIT` | Commit shown in `/actuator/info` |
 | `JAVA_TOOL_OPTIONS` | JVM memory flags |

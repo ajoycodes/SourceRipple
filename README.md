@@ -35,6 +35,7 @@ webhook. Recorded on a local instance against the built-in demo vendor.
 - Watch any public web page or RSS feed, either the whole page or only the sections you care about
 - Scheduled checks, plus a Check now button for an instant check
 - Version history for every source, with a section by section diff of what changed
+- Optional AI labels that mark each change as breaking, a behaviour change or cosmetic, with a one-line summary
 - Dependencies that record which service, code component or workflow relies on which section
 - An impact for every dependency on a changed section, with an inbox to investigate, resolve or dismiss it
 - In-app notifications, and signed webhooks (HMAC-SHA256) with retries and a delivery log
@@ -46,6 +47,7 @@ webhook. Recorded on a local instance against the built-in demo vendor.
 - Light and dark themes
 - Prometheus metrics and a ready-made Grafana dashboard
 - A built-in demo vendor and webhook receiver to try the whole flow locally
+- A public radar page that watches real vendor API docs and lists every change it found
 
 ## Screenshots
 
@@ -81,14 +83,15 @@ webhook. Recorded on a local instance against the built-in demo vendor.
 3. [Architecture](#architecture)
 4. [Data model](#data-model)
 5. [API](#api)
-6. [Design patterns](#design-patterns)
-7. [Run locally](#run-locally)
-8. [Testing](#testing)
-9. [CI/CD](#cicd)
-10. [Deployment](#deployment)
-11. [Observability](#observability)
-12. [Contributing](#contributing)
-13. [Team, license and notices](#team-license-and-notices)
+6. [AI labels and the public radar](#ai-labels-and-the-public-radar)
+7. [Design patterns](#design-patterns)
+8. [Run locally](#run-locally)
+9. [Testing](#testing)
+10. [CI/CD](#cicd)
+11. [Deployment](#deployment)
+12. [Observability](#observability)
+13. [Contributing](#contributing)
+14. [Team, license and notices](#team-license-and-notices)
 
 ## Course topics at a glance
 
@@ -310,6 +313,40 @@ Some built features are hidden from the interface by the flags in `frontend/src/
 
 The webhook test ping and the admin monitoring endpoints were removed from the backend. Project API keys and the MCP server were removed in `V9` and brought back in `V10`.
 
+## AI labels and the public radar
+
+### AI change labels
+
+When `SOURCERIPPLE_AI_ENABLED` is `true`, SourceRipple asks Claude to label each new change.
+
+| Label | Meaning |
+|---|---|
+| Breaking | Code written against the old page would now fail |
+| Behaviour change | Code keeps working but the API acts differently |
+| Cosmetic | Wording, layout or examples changed and the API did not |
+
+Each label comes with a one-sentence summary. Both show in the Changes list, at the top of a change’s page, as `assessment` on a change in the API and in the MCP `get_change` tool. The web app says which model wrote the summary and asks the reader to check the diff before acting on it.
+
+The labeller runs after every scheduler tick and labels at most 10 changes in 45 seconds. The call to Claude happens outside any database transaction. A failed call is tried again 15 and then 30 minutes later, three tries in all. A refusal is not retried. Changes older than 7 days are left unlabelled.
+
+Page text comes from the internet, so the labeller treats it as untrusted.
+
+- The changed sections go inside an `<untrusted_page_text>` block. The system prompt says that text is data and never instructions.
+- Control characters and every spelling of the block’s own tag are removed from the page text first, so a page cannot close the block early.
+- The model has no tools and must answer in a fixed JSON schema with one of the three labels.
+- The summary is cut to 200 characters with links and markup removed. The web app shows it as plain text.
+- The input is capped at 12 sections and 20,000 characters, keeping 12 words around each edit.
+
+The model is `claude-opus-5-5` at low effort. `SOURCERIPPLE_AI_MODEL` changes it. Requests turn on the Claude API’s server-side fallbacks. Each label records the model that answered. The key comes from `ANTHROPIC_API_KEY`.
+
+### Public radar
+
+When `SOURCERIPPLE_RADAR_ENABLED` is `true`, the app creates a read-only workspace that watches the 18 vendor pages in [`radar/pages.json`](backend/src/main/resources/radar/pages.json), among them Stripe’s API upgrades, the GitHub changelog, Kubernetes deprecations and the Claude API release notes. Each page is checked every 12 hours by the normal fetcher, so robots.txt, the 10-second gap between requests to one host and the size limits all apply. Every page on the list allows SourceRippleBot in its robots.txt.
+
+[`/radar`](https://sourceripple.onrender.com/radar) and `GET /api/v1/public/radar` need no login. They show how many changes the radar found, the count for each label, the 25 latest changes and every page with its last check. They carry page names, section titles and the AI summaries, never the vendors’ own text.
+
+Nobody signs in as the radar. Its owner account gets a random password that is never stored or shown.
+
 ## Design patterns
 
 | Pattern | Where | Test | Class diagram |
@@ -387,7 +424,7 @@ Integration tests need a running Docker daemon. Reports: `backend/target/surefir
 CI uploads all of them as the `backend-reports` artifact.
 Prettier formats the frontend code with `pnpm format` and checks it with `pnpm format:check`.
 
-The backend keeps a small showcase suite, above the course minimum of 20 unit and 10 integration tests: 36 unit tests in 14 classes and 22 integration tests in 14 classes. The SSRF unit test runs once for each of six blocked addresses, so CI reports 41 unit runs. Each class shows one course topic:
+The backend keeps a small showcase suite, above the course minimum of 20 unit and 10 integration tests: 50 unit tests in 18 classes and 31 integration tests in 18 classes. The SSRF unit test runs once for each of six blocked addresses, so CI reports 55 unit runs. Each class shows one course topic:
 
 | Topic | Unit tests (service layer) | Integration tests (controller layer) |
 |---|---|---|
@@ -396,12 +433,18 @@ The backend keeps a small showcase suite, above the course minimum of 20 unit an
 | Database | | `UserRepositoryIT` (users and roles through the join table) |
 | Design patterns | `SafeFetchProxyTest` (Proxy), `GlobalFetchLimitsTest` (Singleton), `SourceAdapterFactoryTest` (Factory), `HtmlPageAdapterTest` and `RssFeedAdapterTest` (Adapter), `NotificationDispatcherTest` (Bridge), `ExtractionRuleSetPoolTest` (Flyweight) | `SsrfBlockIT` |
 | Core flow | `ImpactServiceTest` | `GoldenFlowIT` |
+| API keys and MCP | `ApiKeyServiceTest` | `ApiKeyAccessIT`, `McpToolsIT` |
+| AI labels and the radar | `AssessmentPromptTest` (untrusted page text), `AssessmentParserTest`, `ClaudeChangeClassifierTest` (the request sent to Claude) | `ChangeAssessmentIT`, `RadarIT` |
 
 <details>
 <summary>Every test by name</summary>
 
-**Unit tests** (36 in 14 classes)
+**Unit tests** (50 in 18 classes)
 
+- `unit/apikey/ApiKeyServiceTest`: `storesOnlyTheHashAndShowsTheKeyOnce`, `validKeyResolvesToItsProjectAndRevokedKeyDoesNot`, `lastUsedIsWrittenAtMostOnceAMinute`
+- `unit/assessment/AssessmentParserTest`: `readsTheLabelAndSummary`, `rejectsAnUnknownLabelOrABrokenAnswer`, `keepsOnlyOneLineOfPlainText`, `cutsALongSummaryAtAWord`
+- `unit/assessment/AssessmentPromptTest`: `fencesThePageTextInsideOneTag`, `pageTextCannotCloseTheFenceOrHideControlCharacters`, `showsAnEditWithAFewWordsOfContext`, `saysWhatItLeftOutInsteadOfCuttingSilently`
+- `unit/assessment/ClaudeChangeClassifierTest`: `asksForTheFixedShapeWithNoToolsAndReadsTheAnswer`, `aRefusalIsFinal`, `aRateLimitCanBeRetried`
 - `unit/auth/AuthServiceTest`: `registerStoresOnlyTheBcryptHashAndAssignsTheChosenRole`, `registerRejectsTheAdminAccountType`, `registerRejectsAnEmailThatDiffersOnlyInCase`
 - `unit/content/ExtractionRuleSetPoolTest`: `equalSignaturesShareOneInstance`, `differentSignaturesGetDifferentInstances`
 - `unit/content/HtmlPageAdapterTest`: `producesTheSameStableKeysOnEveryRun`, `navHeaderFooterAndScriptEditsLeaveEveryHashUnchanged`
@@ -417,16 +460,20 @@ The backend keeps a small showcase suite, above the course minimum of 20 unit an
 - `unit/security/AccessPolicyTest`: `nonMemberGetsNotFound`, `memberWithoutTheRoleGetsForbidden`, `memberWithTheRolePasses`
 - `unit/watch/WatchServiceTest`: `pausingAnActiveWatchRefreshesTheSchedule`, `onlyActiveAndPausedCanBeRequested`, `watchOfAnArchivedProjectCannotBeResumed`, `archivingAProjectPausesItsActiveWatches`, `deletingAWatchRefreshesItsSourceSchedule`
 
-**Integration tests** (22 in 14 classes)
+**Integration tests** (31 in 18 classes)
 
 - `integration/SourceRippleApplicationIT`: `contextLoadsAndReportsHealthy`
 - `integration/admin/AdminAccessIT`: `maintainerIsForbiddenAndAdminCanListUsers`
+- `integration/apikey/ApiKeyAccessIT`: `keyReadsOnlyItsOwnProject`, `keyNeverReachesPeopleOrganizationsOrWrites`, `revokedOrUnknownKeyIsUnauthorized`
+- `integration/assessment/ChangeAssessmentIT`: `labelsANewChangeOnceAndShowsItInTheApiAndMcpShape`, `retriesAFailureAndStopsAfterAFinalOne`
 - `integration/auth/AuthFlowIT`: `registerLoginMeLogoutThenMeIsUnauthorized`, `storesTheSessionInPostgresAndOnlyABcryptHash`
 - `integration/dependency/DependencyCrudIT`: `createsReadsUpdatesAndDeletesProjectDependencies`
 - `integration/exception/ErrorEnvelopeIT`: `badRequestHasTheEnvelopeAndMatchingRequestId`
+- `integration/mcp/McpToolsIT`: `listToolsNamesTheThreeReadTools`, `getChangeMatchesRestAndLabelsPageText`, `mcpWithoutAKeyIsUnauthorized`
 - `integration/monitor/GoldenFlowIT`: `seededWorkspaceDetectsOnlyThePaymentsChangeAndFlagsTwoProjects`
 - `integration/organization/MemberAccessIT`: `addedMemberAndOwnerAreListedWithTheirRoles`, `unknownAndRepeatedEmailsAreRejected`, `onlyTheOwnerManagesMembers`, `ownerStaysAndRemovedMembersLoseAccess`
 - `integration/project/ProjectCrudIT`: `fullCycleWithTheRightCodes`, `reviewerMemberReadsButCannotWriteAndOutsidersSeeNotFound`
+- `integration/radar/RadarIT`: `seedsOnceAndShowsWhatItFoundToAnyoneWithoutText`
 - `integration/security/CsrfProtectionIT`: `writeWithoutTheXsrfHeaderIsForbidden`
 - `integration/security/RoleAccessIT`: `reviewerMemberCannotCreateAWatchButAMaintainerCan`
 - `integration/security/SsrfBlockIT`: `rejectsWatchOnLocalVendorWithoutSendingARequest`
@@ -445,6 +492,29 @@ The backend keeps a small showcase suite, above the course minimum of 20 unit an
 `SecurityConfig` sets them.
 
 **Failing-then-fixed evidence.** [#115](https://github.com/khalid999devs/SourceRipple/pull/115) changed the golden-flow test to expect a third impact, for Fitness App's `workout-planner`. The [red run](https://github.com/khalid999devs/SourceRipple/actions/runs/47111349730) fails on `GoldenFlowIT`, because a payments change must not flag Fitness App. The next commit restores the expectation and its [green run](https://github.com/khalid999devs/SourceRipple/actions/runs/47112021496) passes.
+
+### Load test
+
+[`loadtest/`](loadtest/) runs the image the Dockerfile builds under k6, with 512 MB of memory and the CPU capped at 0.1 (what Render’s free tier lists) or at 1 (what Cloud Run gives this service). It adds 200 watches, the most one instance allows, on vendor-style pages served by nginx. Then it asks for checks at 1, 2 and 3 a second for two minutes each. Last, 20 users at once read the dashboard API. Every page changes each minute, so nearly every check runs the whole pipeline through to a saved change. Measured on 13 December 2026.
+
+| | 0.1 CPU, 512 MB | 1 CPU, 512 MB |
+|---|---|---|
+| Checks finished a minute, at 3 asked for a second | 160 | 179 |
+| Checks that failed | 0 | 0 |
+| p95 of a whole check, the app’s own timer | 7.0 s | 15 ms |
+| p95 of a Check now request, at 3 a second | 21.9 s | 24 ms |
+| Dashboard reads, 20 users at once | 0.9 a second, p95 6.5 s | 136 a second, p95 94 ms |
+| Container memory, idle then peak | 374 MB, then 458 MB | 369 MB, then 475 MB |
+| Java heap in use at the end | 66 MB of 323 MB | 60 MB of 323 MB |
+| Start-up to ready | 596 s | 20 s |
+
+A full instance checks 200 sources every 6 hours at most, which is 0.6 checks a minute. Under the hard 0.1 CPU cap the app still finished 160 checks a minute without one failure, about 280 times that need, though each request waited in line. At 1 CPU it kept up with everything the test can ask for.
+
+Memory is the tighter limit. The Java heap stays under 70 MB, but class metadata, compiled code and threads hold the container near 370 MB when idle. It peaked at 475 MB of 512 MB.
+
+Docker enforces the 0.1 CPU cap strictly, which is why start-up took 10 minutes here. The live Render app starts in under a minute, so Render lets short bursts through and its numbers sit between the two columns.
+
+Run it with `./loadtest/run.sh`, or `APP_CPUS=1 ./loadtest/run.sh`. [`loadtest/README.md`](loadtest/README.md) explains each stage and what the test leaves out. [`loadtest/results/`](loadtest/results/) has the full tables.
 
 ## CI/CD
 
@@ -543,6 +613,8 @@ done
 | `SOURCERIPPLE_MIN_INTERVAL_HOURS` | Minimum watch interval |
 | `SOURCERIPPLE_FETCH_ALLOW_PRIVATE_TARGETS` | SSRF exemption, local only |
 | `SOURCERIPPLE_DEMO_ENABLED` / `_DEMO_WEBHOOK_SECRET` / `_DEMO_USER_PASSWORD` | Demo kit |
+| `SOURCERIPPLE_AI_ENABLED` / `ANTHROPIC_API_KEY` / `SOURCERIPPLE_AI_MODEL` | AI change labels, off by default |
+| `SOURCERIPPLE_RADAR_ENABLED` | Public radar, off by default |
 | `GIT_COMMIT` | Commit shown in `/actuator/info` (falls back to `RENDER_GIT_COMMIT`) |
 | `JAVA_TOOL_OPTIONS` | JVM memory flags |
 | `POSTGRES_DB` / `_USER` / `_PASSWORD` | Compose database |
