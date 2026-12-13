@@ -1,0 +1,5 @@
+# Raw output of each run stays local. Only the summary table for each CPU setting is kept.
+results/*
+!results/cpus-*/
+results/cpus-*/*
+!results/cpus-*/RESULTS.md
