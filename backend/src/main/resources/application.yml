@@ -150,3 +150,11 @@ sourceripple:
     enabled: ${SOURCERIPPLE_DEMO_ENABLED:false}
     webhook-secret: ${SOURCERIPPLE_DEMO_WEBHOOK_SECRET:}
     user-password: ${SOURCERIPPLE_DEMO_USER_PASSWORD:}
+  ai:
+    enabled: ${SOURCERIPPLE_AI_ENABLED:false}
+    api-key: ${ANTHROPIC_API_KEY:}
+    model: ${SOURCERIPPLE_AI_MODEL:claude-opus-5-5}
+    max-per-run: 10
+    run-budget: 45s
+    lookback-days: 7
+    max-attempts: 3

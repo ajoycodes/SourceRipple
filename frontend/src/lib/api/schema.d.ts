@@ -833,6 +833,15 @@ export interface components {
             /** Format: int32 */
             totalPages?: number;
         };
+        /** @description A label and summary a language model wrote from the changed text. Advisory only: the diff is the record. */
+        ChangeAssessment: {
+            /** @enum {string} */
+            label?: "BREAKING" | "BEHAVIOUR_CHANGE" | "COSMETIC";
+            summary?: string;
+            model?: string;
+            /** Format: date-time */
+            assessedAt?: string;
+        };
         Summary: {
             /** Format: uuid */
             changeId?: string;
@@ -847,6 +856,7 @@ export interface components {
             sectionsChanged?: number;
             /** Format: date-time */
             occurredAt?: string;
+            assessment?: components["schemas"]["ChangeAssessment"];
         };
         PageResponseOrganizationResponse: {
             items?: components["schemas"]["OrganizationResponse"][];

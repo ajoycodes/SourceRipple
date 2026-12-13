@@ -1,5 +1,6 @@
 package io.sourceripple.dto.change;
 
+import io.sourceripple.entity.ChangeAssessment;
 import io.sourceripple.entity.ChangeEvent;
 import io.swagger.v3.oas.annotations.media.Schema;
 import java.time.Instant;
@@ -13,9 +14,10 @@ public record ChangeSummaryResponse(
         UUID fromVersionId,
         UUID toVersionId,
         int sectionsChanged,
-        Instant occurredAt) {
+        Instant occurredAt,
+        ChangeAssessmentResponse assessment) {
 
-    public static ChangeSummaryResponse from(ChangeEvent change) {
+    public static ChangeSummaryResponse from(ChangeEvent change, ChangeAssessment assessment) {
         UUID fromVersionId = change.getFromVersion() == null ? null : change.getFromVersion().getId();
         UUID toVersionId = change.getToVersion() == null ? null : change.getToVersion().getId();
 
@@ -26,6 +28,7 @@ public record ChangeSummaryResponse(
                 fromVersionId,
                 toVersionId,
                 change.getSectionsChanged(),
-                change.getOccurredAt());
+                change.getOccurredAt(),
+                ChangeAssessmentResponse.from(assessment));
     }
 }
