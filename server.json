@@ -1,0 +1,26 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.github.ajoycodes/sourceripple",
+  "title": "SourceRipple",
+  "description": "What changed in the vendor docs your services depend on, and which services it affects.",
+  "version": "1.0.0",
+  "websiteUrl": "https://sourceripple.onrender.com",
+  "repository": {
+    "url": "https://github.com/khalid999devs/SourceRipple",
+    "source": "github"
+  },
+  "remotes": [
+    {
+      "type": "streamable-http",
+      "url": "https://sourceripple.onrender.com/mcp",
+      "headers": [
+        {
+          "name": "Authorization",
+          "description": "Bearer followed by a SourceRipple project API key (sr_…)",
+          "isRequired": true,
+          "isSecret": true
+        }
+      ]
+    }
+  ]
+}

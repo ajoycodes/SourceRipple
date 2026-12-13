@@ -1,10 +1,12 @@
 package io.sourceripple.config;
 
 import io.sourceripple.controller.SpaController;
+import io.sourceripple.security.ApiKeyAuthenticationFilter;
 import io.sourceripple.security.CsrfCookieFilter;
 import io.sourceripple.security.DatabaseUserDetailsService;
 import io.sourceripple.security.JsonAccessDeniedHandler;
 import io.sourceripple.security.JsonAuthenticationEntryPoint;
+import io.sourceripple.service.apikey.ApiKeyService;
 import jakarta.servlet.DispatcherType;
 import jakarta.servlet.http.HttpServletRequest;
 import java.nio.charset.StandardCharsets;
@@ -36,6 +38,7 @@ import org.springframework.security.crypto.factory.PasswordEncoderFactories;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.provisioning.InMemoryUserDetailsManager;
 import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.security.web.access.intercept.AuthorizationFilter;
 import org.springframework.security.web.authentication.logout.HttpStatusReturningLogoutSuccessHandler;
 import org.springframework.security.web.context.HttpSessionSecurityContextRepository;
 import org.springframework.security.web.context.NullSecurityContextRepository;
@@ -84,7 +87,7 @@ public class SecurityConfig {
         return CookieCsrfTokenRepository.withHttpOnlyFalse();
     }
 
-    // The filter chains are checked in order. The first three each guard one path, the last one guards the rest.
+    // The filter chains are checked in order. The first four each guard one path or caller, the last one guards the rest.
 
     // Prometheus is scraped with HTTP Basic. Its own user list keeps the scrape login out of the app.
     @Bean
@@ -149,9 +152,50 @@ public class SecurityConfig {
                 .build();
     }
 
-    // Everything else uses the login session and CSRF protection.
+    // AI agents and scripts send a project API key as a Bearer token, to /mcp or to the read-only REST paths.
+    // There is no session and no CSRF. Every other path, and every write, is denied before a controller runs.
     @Bean
     @Order(4)
+    SecurityFilterChain apiKeySecurityFilterChain(
+            HttpSecurity http,
+            ApiKeyService keys,
+            JsonAuthenticationEntryPoint authenticationEntryPoint,
+            JsonAccessDeniedHandler accessDeniedHandler)
+            throws Exception {
+        return http.securityMatcher(SecurityConfig::usesApiKey)
+                .addFilterBefore(new ApiKeyAuthenticationFilter(keys), AuthorizationFilter.class)
+                .authorizeHttpRequests(auth -> auth
+                        .dispatcherTypeMatchers(DispatcherType.FORWARD, DispatcherType.ERROR, DispatcherType.ASYNC)
+                        .permitAll()
+                        .requestMatchers("/mcp", "/mcp/**")
+                        .authenticated()
+                        .requestMatchers(
+                                HttpMethod.GET,
+                                "/api/v1/projects/*",
+                                "/api/v1/projects/*/watches",
+                                "/api/v1/projects/*/dependencies",
+                                "/api/v1/projects/*/changes",
+                                "/api/v1/projects/*/impacts",
+                                "/api/v1/watches/**",
+                                "/api/v1/dependencies/**",
+                                "/api/v1/changes/**",
+                                "/api/v1/impacts/**")
+                        .authenticated()
+                        .anyRequest()
+                        .denyAll())
+                .exceptionHandling(errors -> errors
+                        .authenticationEntryPoint(authenticationEntryPoint)
+                        .accessDeniedHandler(accessDeniedHandler))
+                .csrf(csrf -> csrf.disable())
+                .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
+                .securityContext(context -> context.securityContextRepository(new NullSecurityContextRepository()))
+                .requestCache(cache -> cache.disable())
+                .build();
+    }
+
+    // Everything else uses the login session and CSRF protection.
+    @Bean
+    @Order(5)
     SecurityFilterChain applicationSecurityFilterChain(
             HttpSecurity http,
             SecurityContextRepository securityContextRepository,
@@ -205,10 +249,20 @@ public class SecurityConfig {
                 .permitAll()
                 .requestMatchers(HttpMethod.GET, "/demo/vendor/**")
                 .permitAll()
+                .requestMatchers(HttpMethod.GET, "/api/v1/public/**")
+                .permitAll()
                 .requestMatchers(spaPage)
                 .permitAll()
                 .anyRequest()
                 .authenticated();
+    }
+
+    private static boolean usesApiKey(HttpServletRequest request) {
+        String header = request.getHeader("Authorization");
+        String path = request.getRequestURI().substring(request.getContextPath().length());
+        return (header != null && header.startsWith(ApiKeyAuthenticationFilter.BEARER + "sr_"))
+                || path.equals("/mcp")
+                || path.startsWith("/mcp/");
     }
 
     private static boolean hasTickToken(HttpServletRequest request, byte[] expected) {

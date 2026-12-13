@@ -388,6 +388,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/public/radar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["radar"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/auth/me": {
         parameters: {
             query?: never;
@@ -833,6 +849,56 @@ export interface components {
             /** Format: int32 */
             totalPages?: number;
         };
+        /** @description A label and summary a language model wrote from the changed text. Advisory only: the diff is the record. */
+        ChangeAssessment: {
+            /** @enum {string} */
+            label?: "BREAKING" | "BEHAVIOUR_CHANGE" | "COSMETIC";
+            summary?: string;
+            model?: string;
+            /** Format: date-time */
+            assessedAt?: string;
+        };
+        RadarResponse: {
+            /** Format: date-time */
+            since?: string;
+            /** Format: int32 */
+            intervalHours?: number;
+            labelsEnabled?: boolean;
+            /** Format: int32 */
+            pagesWatched?: number;
+            /** Format: int32 */
+            pagesChecked?: number;
+            /** Format: int64 */
+            changesDetected?: number;
+            labels?: {
+                [key: string]: number;
+            };
+            pages?: components["schemas"]["Page"][];
+            recent?: components["schemas"]["Change"][];
+        };
+        Page: {
+            name?: string;
+            url?: string;
+            status?: string;
+            /** Format: date-time */
+            lastCheckedAt?: string;
+            /** Format: int64 */
+            changes?: number;
+        };
+        Change: {
+            /** Format: uuid */
+            changeId?: string;
+            pageName?: string;
+            url?: string;
+            /** Format: date-time */
+            occurredAt?: string;
+            /** Format: int32 */
+            sectionsChanged?: number;
+            sectionTitles?: string[];
+            /** @enum {string} */
+            label?: "BREAKING" | "BEHAVIOUR_CHANGE" | "COSMETIC";
+            summary?: string;
+        };
         Summary: {
             /** Format: uuid */
             changeId?: string;
@@ -847,6 +913,7 @@ export interface components {
             sectionsChanged?: number;
             /** Format: date-time */
             occurredAt?: string;
+            assessment?: components["schemas"]["ChangeAssessment"];
         };
         PageResponseOrganizationResponse: {
             items?: components["schemas"]["OrganizationResponse"][];
@@ -1828,6 +1895,26 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["ChangeResponse"];
+                };
+            };
+        };
+    };
+    radar: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["RadarResponse"];
                 };
             };
         };

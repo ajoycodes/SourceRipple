@@ -1,0 +1,79 @@
+# A throwaway stack for the load test. Every value here is a fixed test value, never used anywhere else.
+# The app gets the same memory as the Render free tier (512 MB) and the CPU share in APP_CPUS (0.1 by default,
+# which is also the free tier).
+name: sourceripple-loadtest
+
+services:
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_DB: loadtest
+      POSTGRES_USER: loadtest
+      POSTGRES_PASSWORD: loadtest-db-not-secret
+    tmpfs:
+      - /var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U loadtest -d loadtest"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+
+  fixture:
+    image: nginx:1.29-alpine
+    volumes:
+      - ./fixture/nginx.conf:/etc/nginx/conf.d/default.conf:ro
+      - ./fixture/html:/usr/share/nginx/html:ro
+    networks:
+      default:
+        aliases:
+          - docs.vendor.test
+
+  app:
+    build: ..
+    image: sourceripple:loadtest
+    mem_limit: 512m
+    memswap_limit: 512m
+    cpus: ${APP_CPUS:-0.1}
+    environment:
+      # Not the prod profile: it refuses private fetch targets, and the fixture is on the private Docker network.
+      # Logs use the prod profile's JSON format, so writing them costs the same.
+      LOGGING_STRUCTURED_FORMAT_CONSOLE: ecs
+      SPRING_DATASOURCE_URL: jdbc:postgresql://db:5432/loadtest
+      SPRING_DATASOURCE_USERNAME: loadtest
+      SPRING_DATASOURCE_PASSWORD: loadtest-db-not-secret
+      SOURCERIPPLE_PUBLIC_BASE_URL: http://localhost:18080
+      SOURCERIPPLE_SCHEDULER_MODE: internal
+      SOURCERIPPLE_FETCH_ALLOW_PRIVATE_TARGETS: "true"
+      # run.sh makes a new throwaway key for every run, so no key is kept in the repository.
+      SOURCERIPPLE_ENCRYPTION_KEY: ${LOADTEST_ENCRYPTION_KEY:?run.sh sets LOADTEST_ENCRYPTION_KEY}
+      SOURCERIPPLE_TICK_TOKEN: loadtest-tick-not-secret
+      SOURCERIPPLE_ADMIN_EMAIL: admin@loadtest.example
+      SOURCERIPPLE_ADMIN_PASSWORD: loadtest-admin-not-secret
+      SOURCERIPPLE_METRICS_USERNAME: loadtest
+      SOURCERIPPLE_METRICS_PASSWORD: loadtest-metrics-not-secret
+    depends_on:
+      db:
+        condition: service_healthy
+      fixture:
+        condition: service_started
+    ports:
+      - "127.0.0.1:18080:8080"
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:8080/actuator/health/readiness | grep -q UP"]
+      interval: 5s
+      timeout: 5s
+      retries: 120
+      start_period: 30s
+
+  k6:
+    image: grafana/k6:latest
+    profiles: ["run"]
+    environment:
+      BASE_URL: http://app:8080
+      FIXTURE_URL: http://docs.vendor.test
+    volumes:
+      - ./k6:/scripts:ro
+      - ./results:/results
+    depends_on:
+      app:
+        condition: service_healthy

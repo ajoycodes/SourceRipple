@@ -18,7 +18,7 @@ export function HeroSection() {
           </p>
           <Link to={{ pathname: '/', hash: '#developers' }} className="hero-new">
             <b>New</b>
-            {features.apiKeysAndMcp
+            {features.mcpOnLandingPage
               ? 'MCP tools for your agents'
               : 'Signed webhooks for your systems'}
             <ArrowRight className="lucide" aria-hidden="true" />

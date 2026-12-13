@@ -22,4 +22,10 @@ public interface ChangeEventRepository extends JpaRepository<ChangeEvent, UUID> 
             where exists (select 1 from Watch w where w.project.id = :projectId and w.source.id = c.source.id)
             """)
     Page<ChangeEvent> findProjectChanges(UUID projectId, Pageable pageable);
+
+    @Query("""
+            select count(w) > 0 from ChangeEvent c, Watch w
+            where c.id = :changeId and w.source = c.source and w.project.id = :projectId
+            """)
+    boolean isWatchedByProject(UUID changeId, UUID projectId);
 }

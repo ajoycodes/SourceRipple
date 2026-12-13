@@ -11,12 +11,12 @@ export function DevelopersSection() {
           <h2 className="m-h2">
             Webhooks for your systems.
             <br />
-            {features.apiKeysAndMcp ? 'MCP for your agents.' : 'A log for every delivery.'}
+            {features.mcpOnLandingPage ? 'MCP for your agents.' : 'A log for every delivery.'}
           </h2>
           <div>
             <p className="m-lead">
               Every event is HMAC-signed and retried with backoff.{' '}
-              {features.apiKeysAndMcp
+              {features.mcpOnLandingPage
                 ? 'Every impact is one tool call away from the agent that writes your code.'
                 : 'Every attempt is kept with its status, headers and payload.'}
             </p>
@@ -56,7 +56,7 @@ export function DevelopersSection() {
             </pre>
           </article>
 
-          {features.apiKeysAndMcp ? <McpCard /> : <DeliveryLogCard />}
+          {features.mcpOnLandingPage ? <McpCard /> : <DeliveryLogCard />}
         </div>
       </div>
     </section>

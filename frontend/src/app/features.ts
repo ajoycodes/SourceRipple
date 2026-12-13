@@ -3,8 +3,10 @@
  * place; set a flag to true to show it again.
  */
 const flags = {
-  /** Project API keys, the MCP tab and every mention of MCP on the landing page. */
-  apiKeysAndMcp: false,
+  /** Project API keys and the MCP tab on the Integrations page. */
+  apiKeysAndMcp: true,
+  /** Every mention of MCP on the landing page. */
+  mcpOnLandingPage: false,
   /** The "Send test" webhook button. */
   webhookTestPing: false,
   /**
