@@ -19,7 +19,8 @@ public record SourceRippleProperties(
         Webhooks webhooks,
         RateLimit rateLimit,
         Demo demo,
-        Ai ai) {
+        Ai ai,
+        Radar radar) {
 
     public record Admin(String email, String password) {}
 
@@ -75,4 +76,7 @@ public record SourceRippleProperties(
             Duration runBudget,
             int lookbackDays,
             int maxAttempts) {}
+
+    /** The public radar: a read-only workspace that watches well-known vendor pages. */
+    public record Radar(boolean enabled, int intervalHours, String pages) {}
 }
