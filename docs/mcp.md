@@ -2,9 +2,53 @@
 
 SourceRipple runs a read-only [Model Context Protocol](https://modelcontextprotocol.io) server, so an
 AI agent in an editor or a terminal can ask what changed in the pages a project depends on and which
-of its services that affects. The [README](../README.md#connect-an-ai-agent-mcp) shows how to connect
-a client. This page covers what the server offers, how it stays safe, a demo you can record and how to
-list the server in the MCP Registry.
+of its services that affects. This page covers how to connect a client, what the
+server offers, how it stays safe, a demo you can record and how to list the server in the MCP
+Registry.
+
+## Connect a client
+
+1. As a maintainer, open **Integrations → API keys** and create a read key for one project. The key is shown once.
+2. Add the server to your client, with the key as a Bearer token.
+
+Claude Code:
+
+```bash
+claude mcp add --transport http sourceripple https://sourceripple.onrender.com/mcp \
+  --header "Authorization: Bearer sr_your_key"
+```
+
+Cursor (`~/.cursor/mcp.json`) and other clients that take `mcpServers`:
+
+```json
+{
+  "mcpServers": {
+    "sourceripple": {
+      "url": "https://sourceripple.onrender.com/mcp",
+      "headers": { "Authorization": "Bearer sr_your_key" }
+    }
+  }
+}
+```
+
+VS Code (`.vscode/mcp.json`) asks for the key once and keeps it out of the file:
+
+```json
+{
+  "inputs": [
+    { "type": "promptString", "id": "sourceripple-key", "description": "SourceRipple API key", "password": true }
+  ],
+  "servers": {
+    "sourceripple": {
+      "type": "http",
+      "url": "https://sourceripple.onrender.com/mcp",
+      "headers": { "Authorization": "Bearer ${input:sourceripple-key}" }
+    }
+  }
+}
+```
+
+On your own instance, use its address in place of `https://sourceripple.onrender.com`.
 
 ## Endpoint and access
 
@@ -39,7 +83,7 @@ This takes about ten minutes on a local instance with the demo kit.
 1. Start the stack with `docker compose up -d` and sign in at `http://localhost:8080` as
    `maintainer@demo.local`, with `SOURCERIPPLE_DEMO_USER_PASSWORD` from `.env`.
 2. Open **Integrations → API keys** for the E-commerce project, create a read key and copy it.
-3. Connect your client to `http://localhost:8080/mcp` with that key, as in the README.
+3. Connect your client to `http://localhost:8080/mcp` with that key, as shown above.
 4. Sign in as the admin in a private window, open **Admin → Demo** and switch the vendor page to
    version 2. Back as the maintainer, open the payments watch and press **Check now**.
 5. Start recording and ask the agent:

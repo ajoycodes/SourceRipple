@@ -83,6 +83,34 @@ sequenceDiagram
 6. **Notify.** Impacts go to the in-app inbox and to the webhook outbox. Deliveries are signed with
    HMAC-SHA256 and retried with backoff up to six times.
 
+## Data model
+
+PostgreSQL 17, schema owned by Flyway migrations, accessed through Spring Data JPA.
+
+```mermaid
+erDiagram
+  USERS }o--o{ ROLES : "user_roles"
+  USERS }o--o{ ORGANIZATIONS : "organization_members"
+  USERS ||--o{ ORGANIZATIONS : owns
+  ORGANIZATIONS ||--o{ PROJECTS : has
+  ORGANIZATIONS ||--o{ SOURCES : "deduplicated URLs"
+  PROJECTS ||--o{ WATCHES : has
+  SOURCES ||--o{ WATCHES : "watched by"
+  SOURCES ||--o{ SOURCE_VERSIONS : versions
+  SOURCE_VERSIONS ||--o{ SOURCE_SECTIONS : sections
+  SOURCES ||--o{ CHANGE_EVENTS : changes
+  CHANGE_EVENTS ||--o{ CHANGE_EVENT_SECTIONS : evidence
+  WATCHES ||--o{ DEPENDENCIES : declares
+  CHANGE_EVENTS ||--o{ IMPACTS : causes
+  DEPENDENCIES ||--o{ IMPACTS : "flagged by"
+  PROJECTS ||--o{ IMPACTS : scopes
+  PROJECTS ||--o{ WEBHOOK_ENDPOINTS : has
+  WEBHOOK_ENDPOINTS ||--o{ WEBHOOK_DELIVERIES : attempts
+  CHANGE_EVENTS ||--o{ WEBHOOK_DELIVERIES : "delivered as"
+  SOURCES ||--o{ MONITOR_RUNS : runs
+  USERS ||--o{ NOTIFICATIONS : receives
+```
+
 ## When checks run
 
 No work runs after a response is sent. Checks run inside a request or on the scheduler thread.

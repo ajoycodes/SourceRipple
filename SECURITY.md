@@ -11,8 +11,8 @@ Please **do not open a public issue** for security problems.
 
 1. Use GitHub's private vulnerability reporting: on this repository, open **Security → Report a
    vulnerability**.
-2. If that is unavailable, contact the maintainers privately at `security@<project-domain>`
-   (the address is published here once the project domain is registered).
+2. If that is unavailable, email the maintainers at the address on the
+   [contact page](https://sourceripple.onrender.com/contact).
 
 Include the affected version or commit, the steps to reproduce, the impact you observed and any
 suggested fix. Never include real credentials or personal data.

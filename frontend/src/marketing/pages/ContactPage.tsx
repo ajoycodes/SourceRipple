@@ -25,7 +25,6 @@ export function ContactPage() {
 
       <article className="doc">
         <h1>Contact</h1>
-        <div className="draft">Built for the CSE 3220 Software Engineering Lab</div>
 
         <h2 id="email">Email</h2>
         <p>

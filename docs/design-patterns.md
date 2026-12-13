@@ -53,9 +53,9 @@ classDiagram
 
 ### Evidence
 
-[U15 · HtmlPageAdapterTest](../../backend/src/test/java/io/sourceripple/unit/content/HtmlPageAdapterTest.java)
+[U15 · HtmlPageAdapterTest](../backend/src/test/java/io/sourceripple/unit/content/HtmlPageAdapterTest.java)
 checks stable section keys and ignores page chrome.
-[U16 · RssFeedAdapterTest](../../backend/src/test/java/io/sourceripple/unit/content/RssFeedAdapterTest.java)
+[U16 · RssFeedAdapterTest](../backend/src/test/java/io/sourceripple/unit/content/RssFeedAdapterTest.java)
 checks that feed items become sections keyed by their guid, then their link.
 
 ## Factory
@@ -85,7 +85,7 @@ adapter's kind and calls the selected adapter.
 
 ### Evidence
 
-[U14 · SourceAdapterFactoryTest](../../backend/src/test/java/io/sourceripple/unit/content/SourceAdapterFactoryTest.java)
+[U14 · SourceAdapterFactoryTest](../backend/src/test/java/io/sourceripple/unit/content/SourceAdapterFactoryTest.java)
 checks that the content type picks the adapter and that a format that is
 neither HTML nor a feed is rejected.
 
@@ -120,7 +120,7 @@ through `OkHttpWebFetcher.fetch`.
 
 ### Evidence
 
-[U12/U13 · SafeFetchProxyTest](../../backend/src/test/java/io/sourceripple/unit/fetch/SafeFetchProxyTest.java)
+[U12/U13 · SafeFetchProxyTest](../backend/src/test/java/io/sourceripple/unit/fetch/SafeFetchProxyTest.java)
 checks that blocked destinations, a redirect to a blocked address and a
 robots.txt refusal all stop before the real fetcher is called.
 
@@ -167,7 +167,7 @@ classDiagram
 
 ### Evidence
 
-[U27 · NotificationDispatcherTest](../../backend/src/test/java/io/sourceripple/unit/notification/NotificationDispatcherTest.java)
+[U27 · NotificationDispatcherTest](../backend/src/test/java/io/sourceripple/unit/notification/NotificationDispatcherTest.java)
 - `bothNotificationKindsReachBothChannels` sends both notification kinds through two recording channels and checks all four combinations.
 - `sectionsWatchIsNotifiedOnlyWhenOneOfItsSectionsChanged` covers the section filter.
 
@@ -200,7 +200,7 @@ adapter.
 
 ### Evidence
 
-[U28 · ExtractionRuleSetPoolTest](../../backend/src/test/java/io/sourceripple/unit/content/ExtractionRuleSetPoolTest.java)
+[U28 · ExtractionRuleSetPoolTest](../backend/src/test/java/io/sourceripple/unit/content/ExtractionRuleSetPoolTest.java)
 checks object identity for equal signatures and distinct instances for distinct
 signatures.
 
@@ -235,7 +235,7 @@ classDiagram
 
 ### Evidence
 
-[GlobalFetchLimitsTest](../../backend/src/test/java/io/sourceripple/unit/fetch/GlobalFetchLimitsTest.java)
+[GlobalFetchLimitsTest](../backend/src/test/java/io/sourceripple/unit/fetch/GlobalFetchLimitsTest.java)
 checks that the same limits return the same instance and that different limits are refused once it is built.
-[U12/U13 · SafeFetchProxyTest](../../backend/src/test/java/io/sourceripple/unit/fetch/SafeFetchProxyTest.java)
+[U12/U13 · SafeFetchProxyTest](../backend/src/test/java/io/sourceripple/unit/fetch/SafeFetchProxyTest.java)
 uses those limits while it blocks unsafe fetches.

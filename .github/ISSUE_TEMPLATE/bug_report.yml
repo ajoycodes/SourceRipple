@@ -1,0 +1,59 @@
+name: Bug report
+description: Something does not work, or a watched page gave the wrong result.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thank you for telling us. Short answers are fine, and English does not need to be perfect.
+        For a security problem, please use a [private report](https://github.com/khalid999devs/SourceRipple/security/advisories/new) instead.
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: If the app showed an error, include its request ID.
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What did you expect?
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: How can we reproduce it?
+      placeholder: |
+        1. Watch this page
+        2. Add a dependency on this section
+        3. Press Check now
+    validations:
+      required: true
+  - type: input
+    id: page
+    attributes:
+      label: Link to the watched page
+      description: Only if the problem is about a page or feed, and the page is public.
+      placeholder: https://docs.example.com/changelog
+  - type: dropdown
+    id: environment
+    attributes:
+      label: Where are you running SourceRipple?
+      options:
+        - Docker Compose
+        - From source
+        - The live app
+        - My own server
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Version
+      description: The commit from /actuator/info, or the output of `git rev-parse --short HEAD`.
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs or screenshots
+      description: Remove passwords, keys and personal data first.
